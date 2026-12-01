@@ -22,3 +22,7 @@
 - Delete goes to the Recycle Bin via `Microsoft.VisualBasic.FileIO.FileSystem` (part of the shared framework).
 - Sizes are logical file length, not size on disk; hard links are counted twice.
 - Screenshots of the running app: use `PrintWindow` (flag 2). `SetForegroundWindow` + CopyFromScreen gets blocked.
+- README screenshots: scan a demo folder of **sparse** files (`fsutil sparse setflag` + `SetLength`), never real user folders, which would leak installed software and paths.
+- If the user has the app open, `bin\` is locked: build with `-o <other dir>`; don't kill their process.
+- Icon: edit `tools/make-icon.ps1` (vector WPF drawing) and rerun it; it writes `Assets/app.ico` and `Assets/logo.png`.
+- `STANDARD.MD` is local-only (gitignored): never commit it.
