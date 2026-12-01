@@ -1,0 +1,9 @@
+bin/
+obj/
+.vs/
+*.user
+publish/
+*.zip
+
+# local notes for this machine – never commit
+STANDARD.MD

@@ -1,0 +1,44 @@
+# Storage Analyzer
+
+A fast, good-looking disk usage analyzer for Windows. Scan a drive or any folder to see a sortable folder tree with each item's share of its parent, plus a cushion-shaded treemap.
+
+![Storage Analyzer](docs/screenshot.png)
+
+## Usage
+
+1. Pick a drive and click **Scan drive**, or click **Scan folder…** to choose any folder.
+2. Explore the **folder tree**:
+   - Click a column header to sort (Size, % of parent, Files, Modified).
+   - Double-click a folder, or use ← / → / Enter, to expand or collapse it.
+3. Explore the **treemap**:
+   - Each block is a file, coloured by file type (see the legend).
+   - Click a block to find it in the tree. Double-click to zoom into a folder; **Up** zooms back out.
+4. **Right-click** any item (tree or treemap) to open it, show it in Explorer, copy its path, zoom the treemap there, or move it to the Recycle Bin.
+5. Press **Delete** to move the selected item to the Recycle Bin. It always asks first.
+6. Some system folders need administrator rights. Click **Run as admin** to include them.
+
+You can also start a scan from the command line: `StorageAnalyzer.exe "D:\Some Folder"`
+
+**Notes:**
+- Sizes are file sizes, not size on disk.
+- Symlinks and junctions are listed but not followed.
+- Files that share storage on disk (hard links) are counted twice.
+
+Requires Windows 10/11 and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+## For Developers
+
+- C# / WPF on .NET 10, no NuGet dependencies.
+- Build: `dotnet build` · Run: `dotnet run`
+- Single-file exe: `dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true`
+- The app icon is generated from vector code: `powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1`
+
+| File | Purpose |
+| --- | --- |
+| `Scanner.cs` | Parallel file system scan into an `FsNode` tree |
+| `FsNode.cs` | Tree node and grid row model |
+| `MainWindow.xaml(.cs)` | UI; the tree is a flattened, virtualized DataGrid |
+| `TreemapControl.cs` | Squarified, cushion-shaded treemap rendered to a bitmap |
+| `App.xaml` | Theme and control styles |
+
+See `BUILD_NOTES.md` for implementation gotchas.
