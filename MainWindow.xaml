@@ -4,20 +4,20 @@
         xmlns:local="clr-namespace:StorageAnalyzer"
         Title="Storage Analyzer" Height="820" Width="1360" MinWidth="960" MinHeight="560"
         FontFamily="Segoe UI Variable Text, Segoe UI" FontSize="13"
-        Foreground="{StaticResource Ink}" Background="{StaticResource AppBg}"
+        Foreground="{StaticResource Ink}" Background="{DynamicResource AppBg}"
         WindowStartupLocation="CenterScreen" UseLayoutRounding="True" Icon="Assets/app.ico"
         TextOptions.TextFormattingMode="Display">
 
   <Window.Resources>
     <!-- tree grid -->
     <Style x:Key="TreeHeader" TargetType="DataGridColumnHeader">
-      <Setter Property="Background" Value="#FAFBFC"/>
-      <Setter Property="Foreground" Value="#6B7280"/>
+      <Setter Property="Background" Value="{DynamicResource Tint}"/>
+      <Setter Property="Foreground" Value="{StaticResource InkSoft}"/>
       <Setter Property="FontSize" Value="11.5"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Padding" Value="10,9"/>
-      <Setter Property="BorderBrush" Value="{StaticResource Line}"/>
-      <Setter Property="BorderThickness" Value="0,0,0,1"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
+      <Setter Property="BorderThickness" Value="0,1,0,1"/>
       <Setter Property="Cursor" Value="Hand"/>
     </Style>
     <Style x:Key="TreeCell" TargetType="DataGridCell">
@@ -39,22 +39,25 @@
       </Style.Triggers>
     </Style>
     <Style x:Key="TreeRow" TargetType="DataGridRow">
-      <Setter Property="Background" Value="Transparent"/>
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <EventSetter Event="MouseDoubleClick" Handler="Row_DoubleClick"/>
       <EventSetter Event="PreviewMouseRightButtonDown" Handler="Row_RightDown"/>
       <Setter Property="Template">
         <Setter.Value>
           <ControlTemplate TargetType="DataGridRow">
-            <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6" Margin="4,1">
+            <Grid Margin="6,1">
+              <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6"/>
+              <Border x:Name="Mark" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="0,6"
+                      Background="{DynamicResource Accent}" Visibility="Hidden"/>
               <DataGridCellsPresenter/>
-            </Border>
+            </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="#F4F5F9"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowHover}"/>
               </Trigger>
               <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{StaticResource AccentSoft}"/>
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowSelected}"/>
+                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
@@ -65,10 +68,27 @@
       <Setter Property="HorizontalAlignment" Value="Right"/>
       <Setter Property="Foreground" Value="{StaticResource InkSoft}"/>
     </Style>
+    <Style x:Key="StatTile" TargetType="Border">
+      <Setter Property="CornerRadius" Value="10"/>
+      <Setter Property="Padding" Value="16,10,22,10"/>
+      <Setter Property="Margin" Value="10,0,0,0"/>
+      <Setter Property="MinWidth" Value="128"/>
+    </Style>
     <Style x:Key="StatValue" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="20"/>
+      <Setter Property="FontSize" Value="21"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Margin" Value="0,2,0,0"/>
+    </Style>
+    <Style x:Key="StatCaption" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Margin" Value="6,0,0,0"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+    </Style>
+    <Style x:Key="StatGlyph" TargetType="TextBlock">
+      <Setter Property="FontFamily" Value="{StaticResource Icons}"/>
+      <Setter Property="FontSize" Value="12"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
     </Style>
 
     <Storyboard x:Key="Spin" RepeatBehavior="Forever">
@@ -85,18 +105,34 @@
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
-    <!-- ================= Header ================= -->
-    <Border Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,14">
+    <!-- ================= Page background (Plain / Paper / Midnight, see Backgrounds.cs) ================= -->
+    <Grid Grid.RowSpan="4" IsHitTestVisible="False">
+      <Rectangle Fill="{DynamicResource PageBase}"/>
+      <Rectangle Fill="{DynamicResource PageGlow}"/>
+      <Rectangle Fill="{DynamicResource PageGrid}">
+        <Rectangle.OpacityMask>
+          <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FF000000" Offset="0"/>
+            <GradientStop Color="#00000000" Offset="0.95"/>
+          </LinearGradientBrush>
+        </Rectangle.OpacityMask>
+      </Rectangle>
+    </Grid>
+
+    <!-- ================= Header (brand gradient) ================= -->
+    <Border Background="{DynamicResource BrandGradient}" Padding="20,14">
       <DockPanel LastChildFill="False">
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Left" VerticalAlignment="Center">
-          <Image Source="Assets/logo.png" Width="44" Height="44" RenderOptions.BitmapScalingMode="HighQuality"/>
+          <Border Background="#33FFFFFF" CornerRadius="13" Padding="3">
+            <local:LogoMark Width="42" Height="42" Background="{DynamicResource BrandGradient}" Accent="{DynamicResource Accent}"/>
+          </Border>
           <StackPanel Margin="12,0,0,0" VerticalAlignment="Center">
-            <TextBlock Text="Storage Analyzer" FontSize="17" FontWeight="SemiBold"/>
-            <TextBlock Text="See what's taking up your disk space" FontSize="12" Foreground="{StaticResource InkFaint}"/>
+            <TextBlock Text="Storage Analyzer" FontSize="18" FontWeight="SemiBold" Foreground="White"/>
+            <TextBlock Text="See what's taking up your disk space" FontSize="12" Foreground="{DynamicResource HeaderSub}"/>
           </StackPanel>
         </StackPanel>
 
-        <Button x:Name="AdminButton" DockPanel.Dock="Right" Style="{StaticResource GhostBtn}" Height="36"
+        <Button x:Name="AdminButton" DockPanel.Dock="Right" Style="{StaticResource HeaderGhostBtn}"
                 Click="AdminButton_Click" VerticalAlignment="Center" Margin="12,0,0,0"
                 ToolTip="Restart with administrator rights so protected system folders can be scanned">
           <StackPanel Orientation="Horizontal">
@@ -104,6 +140,7 @@
             <TextBlock Text="Run as admin" VerticalAlignment="Center"/>
           </StackPanel>
         </Button>
+
 
         <StackPanel Orientation="Horizontal" DockPanel.Dock="Right" VerticalAlignment="Center">
           <ComboBox x:Name="DriveBox" Style="{StaticResource DriveCombo}" Width="400" Margin="0,0,10,0"
@@ -116,8 +153,11 @@
                     <ColumnDefinition Width="*"/>
                     <ColumnDefinition Width="90"/>
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="&#xEDA2;" FontFamily="{StaticResource Icons}" FontSize="16" Foreground="#6B7280"
-                             VerticalAlignment="Center" Margin="0,0,10,0"/>
+                  <Border Width="28" Height="28" CornerRadius="7" Background="{DynamicResource AccentSoft}"
+                          VerticalAlignment="Center" Margin="0,0,10,0">
+                    <TextBlock Text="&#xEDA2;" FontFamily="{StaticResource Icons}" FontSize="14"
+                               Foreground="{DynamicResource Accent}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                  </Border>
                   <StackPanel Grid.Column="1" VerticalAlignment="Center">
                     <TextBlock TextTrimming="CharacterEllipsis">
                       <Run Text="{Binding Letter, Mode=OneWay}" FontWeight="SemiBold"/>
@@ -135,19 +175,19 @@
               </DataTemplate>
             </ComboBox.ItemTemplate>
           </ComboBox>
-          <Button x:Name="ScanButton" Style="{StaticResource PrimaryBtn}" Click="ScanButton_Click" Margin="0,0,8,0">
+          <Button x:Name="ScanButton" Style="{StaticResource HeaderPrimaryBtn}" Click="ScanButton_Click" Margin="0,0,8,0">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE721;" FontFamily="{StaticResource Icons}" Margin="0,0,8,0" VerticalAlignment="Center"/>
               <TextBlock Text="Scan drive" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
-          <Button x:Name="BrowseButton" Style="{StaticResource Btn}" Click="BrowseButton_Click" Margin="0,0,8,0">
+          <Button x:Name="BrowseButton" Style="{StaticResource HeaderBtn}" Click="BrowseButton_Click" Margin="0,0,8,0">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE838;" FontFamily="{StaticResource Icons}" Margin="0,0,8,0" VerticalAlignment="Center"/>
               <TextBlock Text="Scan folder…" VerticalAlignment="Center"/>
             </StackPanel>
           </Button>
-          <Button x:Name="CancelButton" Style="{StaticResource Btn}" Click="CancelButton_Click" Visibility="Collapsed">
+          <Button x:Name="CancelButton" Style="{StaticResource HeaderBtn}" Click="CancelButton_Click" Visibility="Collapsed">
             <StackPanel Orientation="Horizontal">
               <TextBlock Text="&#xE711;" FontFamily="{StaticResource Icons}" Margin="0,0,8,0" VerticalAlignment="Center"/>
               <TextBlock Text="Stop" VerticalAlignment="Center"/>
@@ -158,100 +198,137 @@
     </Border>
 
     <!-- ================= Summary ================= -->
-    <Border x:Name="SummaryCard" Grid.Row="1" Style="{StaticResource Card}" Margin="16,16,16,0" Padding="20,16"
-            Visibility="Collapsed">
-      <Grid>
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-        </Grid.ColumnDefinitions>
+    <Grid x:Name="SummaryCard" Grid.Row="1" Margin="24,24,24,0" Visibility="Collapsed">
+      <Border Style="{StaticResource CardShadowLayer}"/>
+      <Border Style="{StaticResource Card}" Padding="20,16">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
 
-        <StackPanel Margin="0,0,32,0" VerticalAlignment="Center">
-          <TextBlock x:Name="SumPath" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"/>
-          <TextBlock x:Name="SumDrive" FontSize="12" Foreground="{StaticResource InkSoft}" Margin="0,2,0,10"/>
-          <!-- segmented drive bar: scanned | other used | free -->
-          <Border CornerRadius="6" Height="12" Background="#ECEEF3">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition x:Name="SegScanned" Width="0*"/>
-                <ColumnDefinition x:Name="SegOther" Width="0*"/>
-                <ColumnDefinition x:Name="SegFree" Width="1*"/>
-              </Grid.ColumnDefinitions>
-              <Border Grid.Column="0" CornerRadius="6,0,0,6">
-                <Border.Background>
-                  <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                    <GradientStop Color="#6366F1" Offset="0"/>
-                    <GradientStop Color="#8B5CF6" Offset="1"/>
-                  </LinearGradientBrush>
-                </Border.Background>
+          <StackPanel Margin="0,0,24,0" VerticalAlignment="Center">
+            <StackPanel Orientation="Horizontal">
+              <Border Style="{StaticResource Badge}" Background="{DynamicResource BrandGradient}">
+                <TextBlock Text="&#xEDA2;" Style="{StaticResource BadgeGlyph}"/>
               </Border>
-              <Border Grid.Column="1" Background="#C7CBE0"/>
-            </Grid>
-          </Border>
-          <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-            <Ellipse Width="8" Height="8" Fill="#6366F1" VerticalAlignment="Center"/>
-            <TextBlock x:Name="LegScanned" Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource InkSoft}"/>
-            <Ellipse Width="8" Height="8" Fill="#C7CBE0" VerticalAlignment="Center"/>
-            <TextBlock x:Name="LegOther" Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource InkSoft}"/>
-            <Ellipse Width="8" Height="8" Fill="#ECEEF3" Stroke="#D5D8E0" VerticalAlignment="Center"/>
-            <TextBlock x:Name="LegFree" Margin="6,0,0,0" FontSize="12" Foreground="{StaticResource InkSoft}"/>
+              <StackPanel VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock x:Name="SumPath" FontSize="15" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                             VerticalAlignment="Center"/>
+                  <Border x:Name="AgePill" CornerRadius="10" Padding="8,2,10,2" Margin="12,0,0,0" VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                      <TextBlock x:Name="AgeGlyph" FontFamily="{StaticResource Icons}" FontSize="11"
+                                 VerticalAlignment="Center" Margin="0,0,5,0"/>
+                      <TextBlock x:Name="AgeText" FontSize="11.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                    </StackPanel>
+                  </Border>
+                </StackPanel>
+                <TextBlock x:Name="SumDrive" FontSize="12" Foreground="{StaticResource InkSoft}"/>
+              </StackPanel>
+            </StackPanel>
+            <!-- segmented drive bar: scanned | other used | free -->
+            <Border CornerRadius="7" Height="14" Background="{DynamicResource Track}" Margin="0,12,0,0">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition x:Name="SegScanned" Width="0*"/>
+                  <ColumnDefinition x:Name="SegOther" Width="0*"/>
+                  <ColumnDefinition x:Name="SegFree" Width="1*"/>
+                </Grid.ColumnDefinitions>
+                <Border Grid.Column="0" CornerRadius="7,0,0,7" Background="{DynamicResource Accent}"/>
+                <Border Grid.Column="1" Background="{DynamicResource OtherUsed}"/>
+              </Grid>
+            </Border>
+            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+              <Ellipse Width="9" Height="9" Fill="{DynamicResource Accent}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="LegScanned" Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource InkSoft}"/>
+              <Ellipse Width="9" Height="9" Fill="{DynamicResource OtherUsed}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="LegOther" Margin="6,0,18,0" FontSize="12" Foreground="{StaticResource InkSoft}"/>
+              <Ellipse Width="9" Height="9" Fill="{DynamicResource Track}" Stroke="{DynamicResource Line}" VerticalAlignment="Center"/>
+              <TextBlock x:Name="LegFree" Margin="6,0,0,0" FontSize="12" Foreground="{StaticResource InkSoft}"/>
+            </StackPanel>
           </StackPanel>
-        </StackPanel>
 
-        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-          <Border BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Padding="22,0">
-            <StackPanel>
-              <TextBlock Text="SCANNED SIZE" Style="{StaticResource Caption}"/>
-              <TextBlock x:Name="StatSize" Style="{StaticResource StatValue}"/>
-            </StackPanel>
-          </Border>
-          <Border BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Padding="22,0">
-            <StackPanel>
-              <TextBlock Text="SHARE OF DRIVE" Style="{StaticResource Caption}"/>
-              <TextBlock x:Name="StatShare" Style="{StaticResource StatValue}" Foreground="{StaticResource Accent}"/>
-            </StackPanel>
-          </Border>
-          <Border BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Padding="22,0">
-            <StackPanel>
-              <TextBlock Text="FILES" Style="{StaticResource Caption}"/>
-              <TextBlock x:Name="StatFiles" Style="{StaticResource StatValue}"/>
-            </StackPanel>
-          </Border>
-          <Border BorderBrush="{StaticResource Line}" BorderThickness="1,0,0,0" Padding="22,0,0,0">
-            <StackPanel>
-              <TextBlock Text="SCAN TIME" Style="{StaticResource Caption}"/>
-              <TextBlock x:Name="StatTime" Style="{StaticResource StatValue}"/>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-      </Grid>
-    </Border>
+          <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+            <Border Style="{StaticResource StatTile}" Background="{DynamicResource AccentSoft}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE7B8;" Style="{StaticResource StatGlyph}" Foreground="{DynamicResource Accent}"/>
+                  <TextBlock Text="SCANNED SIZE" Style="{StaticResource StatCaption}" Foreground="{DynamicResource Accent}"/>
+                </StackPanel>
+                <TextBlock x:Name="StatSize" Style="{StaticResource StatValue}" Foreground="{DynamicResource AccentInk}"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource StatTile}" Background="{DynamicResource Accent2Soft}">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xEB05;" Style="{StaticResource StatGlyph}" Foreground="{DynamicResource Accent2}"/>
+                  <TextBlock Text="SHARE OF DRIVE" Style="{StaticResource StatCaption}" Foreground="{DynamicResource Accent2}"/>
+                </StackPanel>
+                <TextBlock x:Name="StatShare" Style="{StaticResource StatValue}" Foreground="{DynamicResource Accent2Ink}"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource StatTile}" Background="#E8F8F2">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE8A5;" Style="{StaticResource StatGlyph}" Foreground="#059669"/>
+                  <TextBlock Text="FILES" Style="{StaticResource StatCaption}" Foreground="#10B981"/>
+                </StackPanel>
+                <TextBlock x:Name="StatFiles" Style="{StaticResource StatValue}" Foreground="#047857"/>
+              </StackPanel>
+            </Border>
+            <Border Style="{StaticResource StatTile}" Background="#FFF5E0">
+              <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE916;" Style="{StaticResource StatGlyph}" Foreground="#D97706"/>
+                  <TextBlock Text="SCAN TIME" Style="{StaticResource StatCaption}" Foreground="#F59E0B"/>
+                </StackPanel>
+                <TextBlock x:Name="StatTime" Style="{StaticResource StatValue}" Foreground="#B45309"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Grid>
+      </Border>
+    </Grid>
 
     <!-- ================= Main ================= -->
-    <Grid Grid.Row="2" Margin="16">
+    <Grid Grid.Row="2" Margin="24">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="11*" MinWidth="420"/>
-        <ColumnDefinition Width="16"/>
+        <ColumnDefinition Width="24"/>
         <ColumnDefinition Width="9*" MinWidth="260"/>
       </Grid.ColumnDefinitions>
 
       <!-- tree card -->
+      <Border Style="{StaticResource CardShadowLayer}"/>
       <Border Style="{StaticResource Card}">
         <DockPanel>
-          <DockPanel DockPanel.Dock="Top" Margin="16,12,12,8">
-            <TextBlock Text="Folders" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"/>
-            <TextBlock Text="  ·  click a header to sort, double-click to expand" FontSize="12"
-                       Foreground="{StaticResource InkFaint}" VerticalAlignment="Center"/>
-          </DockPanel>
+          <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="16,12,12,12">
+            <Border Style="{StaticResource Badge}">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                  <GradientStop Color="#F59E0B" Offset="0"/>
+                  <GradientStop Color="#F97316" Offset="1"/>
+                </LinearGradientBrush>
+              </Border.Background>
+              <TextBlock Text="&#xE8B7;" Style="{StaticResource BadgeGlyph}"/>
+            </Border>
+            <StackPanel VerticalAlignment="Center">
+              <TextBlock Text="Folders" FontSize="14" FontWeight="SemiBold"/>
+              <TextBlock Text="Click a header to sort · double-click to expand · Delete to recycle" FontSize="11.5"
+                         Foreground="{StaticResource InkFaint}"/>
+            </StackPanel>
+          </StackPanel>
           <DataGrid x:Name="Tree" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
                     SelectionMode="Single" SelectionUnit="FullRow" GridLinesVisibility="None"
                     CanUserResizeRows="False" CanUserAddRows="False" CanUserDeleteRows="False"
                     RowHeight="32" Background="Transparent" BorderThickness="0"
+                    RowBackground="Transparent" AlternatingRowBackground="{DynamicResource RowAlt}"
                     RowStyle="{StaticResource TreeRow}" CellStyle="{StaticResource TreeCell}"
                     ColumnHeaderStyle="{StaticResource TreeHeader}"
                     EnableRowVirtualization="True" EnableColumnVirtualization="True"
                     VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
-                    HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,6"
+                    HorizontalScrollBarVisibility="Disabled" Margin="0,0,0,8"
                     Sorting="Tree_Sorting" SelectionChanged="Tree_SelectionChanged" PreviewKeyDown="Tree_PreviewKeyDown">
             <DataGrid.Columns>
               <DataGridTemplateColumn Header="NAME" Width="*" MinWidth="220" SortMemberPath="Name" CanUserSort="True">
@@ -298,30 +375,40 @@
                     ResizeBehavior="PreviousAndNext"/>
 
       <!-- treemap card -->
-      <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,10,14,12">
+      <Border Grid.Column="2" Style="{StaticResource CardShadowLayer}"/>
+      <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12,14,12">
         <DockPanel>
-          <DockPanel DockPanel.Dock="Top" Margin="2,2,0,10">
+          <DockPanel DockPanel.Dock="Top" Margin="2,0,0,12">
             <Button x:Name="UpButton" DockPanel.Dock="Right" Style="{StaticResource GhostBtn}" Click="UpButton_Click"
-                    IsEnabled="False" ToolTip="Zoom out to the parent folder">
+                    IsEnabled="False" ToolTip="Zoom out to the parent folder" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal">
                 <TextBlock Text="&#xE74A;" FontFamily="{StaticResource Icons}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                 <TextBlock Text="Up" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
+            <Border Style="{StaticResource Badge}">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                  <GradientStop Color="#10B981" Offset="0"/>
+                  <GradientStop Color="#06B6D4" Offset="1"/>
+                </LinearGradientBrush>
+              </Border.Background>
+              <TextBlock Text="&#xE80A;" Style="{StaticResource BadgeGlyph}"/>
+            </Border>
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="Treemap" FontSize="14" FontWeight="SemiBold"/>
-              <TextBlock x:Name="TreemapTitle" FontSize="12" Foreground="{StaticResource InkFaint}"
+              <TextBlock x:Name="TreemapTitle" FontSize="11.5" Foreground="{StaticResource InkFaint}"
                          TextTrimming="CharacterEllipsis"/>
             </StackPanel>
           </DockPanel>
 
-          <ItemsControl x:Name="LegendList" DockPanel.Dock="Bottom" Margin="0,10,0,0">
+          <ItemsControl x:Name="LegendList" DockPanel.Dock="Bottom" Margin="0,8,0,0">
             <ItemsControl.ItemsPanel>
               <ItemsPanelTemplate><WrapPanel/></ItemsPanelTemplate>
             </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Border Background="#F4F5F9" CornerRadius="10" Padding="8,3" Margin="0,3,6,3">
+                <Border Background="{DynamicResource Tint}" CornerRadius="10" Padding="8,3" Margin="0,3,6,3">
                   <StackPanel Orientation="Horizontal">
                     <Rectangle Width="9" Height="9" RadiusX="2" RadiusY="2" Fill="{Binding Swatch}"
                                VerticalAlignment="Center" Margin="0,0,6,0"/>
@@ -333,35 +420,36 @@
             </ItemsControl.ItemTemplate>
           </ItemsControl>
 
-          <Border DockPanel.Dock="Bottom" Background="#F8F9FB" CornerRadius="6" Padding="10,6" Margin="0,10,0,0">
+          <Border DockPanel.Dock="Bottom" Background="{DynamicResource Tint}" CornerRadius="6" Padding="10,6" Margin="0,10,0,0">
             <TextBlock x:Name="HoverText" FontSize="12" Foreground="{StaticResource InkSoft}" TextTrimming="CharacterEllipsis"/>
           </Border>
 
-          <Border CornerRadius="8" ClipToBounds="True">
+          <Border BorderBrush="{DynamicResource Line}" BorderThickness="1" CornerRadius="4">
             <local:TreemapControl x:Name="Treemap"/>
           </Border>
         </DockPanel>
       </Border>
 
       <!-- empty state -->
-      <Border x:Name="EmptyState" Grid.ColumnSpan="3" Style="{StaticResource Card}">
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="420">
-          <Border Width="72" Height="72" CornerRadius="36" Background="{StaticResource AccentSoft}" HorizontalAlignment="Center">
-            <TextBlock Text="&#xEDA2;" FontFamily="{StaticResource Icons}" FontSize="30" Foreground="{StaticResource Accent}"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-          </Border>
-          <TextBlock Text="Find out where your space went" FontSize="20" FontWeight="SemiBold"
-                     HorizontalAlignment="Center" Margin="0,18,0,6"/>
-          <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource InkSoft}" LineHeight="20"
-                     Text="Pick a drive above and press Scan drive, or choose any folder with Scan folder. You'll get a sortable folder tree with each item's share of its parent, plus a treemap."/>
-        </StackPanel>
-      </Border>
+      <Grid x:Name="EmptyState" Grid.ColumnSpan="3">
+        <Border Style="{StaticResource CardShadowLayer}"/>
+        <Border Style="{StaticResource Card}">
+          <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="440">
+            <local:LogoMark Width="88" Height="88" HorizontalAlignment="Center"
+                            Background="{DynamicResource BrandGradient}" Accent="{DynamicResource Accent}"/>
+            <TextBlock Text="Find out where your space went" FontSize="21" FontWeight="SemiBold"
+                       HorizontalAlignment="Center" Margin="0,20,0,6"/>
+            <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource InkSoft}" LineHeight="20"
+                       Text="Pick a drive above and press Scan drive, or choose any folder with Scan folder. You'll get a sortable folder tree with each item's share of its parent, plus a treemap."/>
+          </StackPanel>
+        </Border>
+      </Grid>
     </Grid>
 
     <!-- ================= Status bar ================= -->
-    <Border Grid.Row="3" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="20,8">
+    <Border Grid.Row="3" Background="{DynamicResource Tint}" BorderBrush="{DynamicResource Line}" BorderThickness="0,1,0,0" Padding="20,8">
       <DockPanel>
-        <TextBlock x:Name="Spinner" Text="&#xE895;" FontFamily="{StaticResource Icons}" Foreground="{StaticResource Accent}"
+        <TextBlock x:Name="Spinner" Text="&#xE895;" FontFamily="{StaticResource Icons}" Foreground="{DynamicResource Accent}"
                    VerticalAlignment="Center" Margin="0,0,10,0" Visibility="Collapsed" RenderTransformOrigin="0.5,0.5">
           <TextBlock.RenderTransform>
             <RotateTransform x:Name="SpinnerRotate"/>

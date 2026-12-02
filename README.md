@@ -17,12 +17,16 @@ A fast, good-looking disk usage analyzer for Windows. Scan a drive or any folder
 5. Press **Delete** to move the selected item to the Recycle Bin. It always asks first.
 6. Some system folders need administrator rights. Click **Run as admin** to include them.
 
+The app remembers your last scan and shows it the next time you open it. A badge shows how old it is ("Saved scan · 3 h ago"), and **Scan** gets fresh results. The saved result is stored in `%LOCALAPPDATA%\StorageAnalyzer\last-scan.bin`.
+
 You can also start a scan from the command line: `StorageAnalyzer.exe "D:\Some Folder"`
 
 **Notes:**
-- Sizes are file sizes, not size on disk.
+- Sizes show the space actually used on disk:
+  - OneDrive online-only files count as 0 (cloud icon), because they aren't stored on your PC.
+  - Sparse and compressed files count what they really occupy.
+  - Hard-linked files (the same data under several paths) are counted once; the other paths show a link icon.
 - Symlinks and junctions are listed but not followed.
-- Files that share storage on disk (hard links) are counted twice.
 
 Requires Windows 10/11 and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 

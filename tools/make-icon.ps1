@@ -12,8 +12,9 @@ function C([string]$hex, [byte]$a = 255) {
 }
 
 function Draw-Icon([Windows.Media.DrawingContext]$dc) {
-    # background: rounded square, indigo -> violet
-    $bg = New-Object Windows.Media.LinearGradientBrush((C '#6366F1'), (C '#9333EA'), (New-Object Windows.Point 0, 0), (New-Object Windows.Point 1, 1))
+    # background: rounded square, slate gradient
+    # Graphite theme colours (keep in step with Themes.cs: GradA, GradB, Accent)
+    $bg = New-Object Windows.Media.LinearGradientBrush((C '#475569'), (C '#64748B'), (New-Object Windows.Point 0, 0), (New-Object Windows.Point 1, 1))
     $dc.DrawRoundedRectangle($bg, $null, (New-Object Windows.Rect 8, 8, 240, 240), 56, 56)
     # soft top highlight
     $hl = New-Object Windows.Media.LinearGradientBrush((C '#FFFFFF' 60), (C '#FFFFFF' 0), 90)
@@ -30,7 +31,7 @@ function Draw-Icon([Windows.Media.DrawingContext]$dc) {
         $dc.DrawRoundedRectangle($b, $null, (New-Object Windows.Rect $t[0], $t[1], $t[2], $t[3]), 14, 14)
     }
     # usage lines on the big tile
-    $line = New-Object Windows.Media.SolidColorBrush((C '#6366F1' 150))
+    $line = New-Object Windows.Media.SolidColorBrush((C '#0284C7' 150))
     $dc.DrawRoundedRectangle($line, $null, (New-Object Windows.Rect 68, 160, 54, 10), 5, 5)
     $dc.DrawRoundedRectangle($line, $null, (New-Object Windows.Rect 68, 178, 34, 10), 5, 5)
 }

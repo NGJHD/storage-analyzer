@@ -21,7 +21,9 @@ public partial class MainWindow : Window
     const string HoverHint = "Hover a block for details  ·  click to find it in the tree  ·  double-click to zoom in  ·  right-click for actions";
 
     static readonly bool IsAdmin = CheckAdmin();
-    static readonly Brush UsageOk = Frozen(0x63, 0x66, 0xF1), UsageWarn = Frozen(0xF5, 0x9E, 0x0B), UsageFull = Frozen(0xEF, 0x44, 0x44);
+    static readonly Brush UsageWarn = Frozen(0xF5, 0x9E, 0x0B), UsageFull = Frozen(0xEF, 0x44, 0x44);
+    static readonly Brush PillAmberBg = Frozen(0xFF, 0xF1, 0xD6), PillAmberFg = Frozen(0xB4, 0x53, 0x09);
+    static readonly Brush PillGreenBg = Frozen(0xDC, 0xF5, 0xEA), PillGreenFg = Frozen(0x04, 0x78, 0x57);
 
     readonly RowCollection _rows = new();
     readonly DispatcherTimer _progressTimer = new() { Interval = TimeSpan.FromMilliseconds(150) };
@@ -36,6 +38,10 @@ public partial class MainWindow : Window
     int _sortVersion;
     bool _fromTreemap;
     TimeSpan _lastScanTime;
+    DateTime _scannedAtUtc;
+    bool _fromCache;        // showing a saved result rather than a scan from this session
+    bool _cacheDirty;       // tree changed (delete) since it was saved
+    int _deniedCount;
 
     public MainWindow()
     {
@@ -57,9 +63,73 @@ public partial class MainWindow : Window
         LoadDrives();
 
         // "StorageAnalyzer.exe <folder>" scans that folder on launch
-        var args = Environment.GetCommandLineArgs();
-        if (args.Length > 1 && Directory.Exists(args[1]))
-            Loaded += (_, _) => _ = StartScan(args[1]);
+        // otherwise reopen the last saved scan
+        var args = Environment.GetCommandLineArgs().Skip(1).ToArray();
+        string? scanPath = null;
+        for (int i = 0; i < args.Length; i++)
+        {
+            if (args[i] == "--theme") { i++; continue; }   // handled in App.OnStartup
+            if (Directory.Exists(args[i])) scanPath = args[i];
+        }
+        if (scanPath != null)
+            Loaded += (_, _) => _ = StartScan(scanPath);
+        else if (ScanCache.Exists)
+            Loaded += (_, _) => _ = LoadSavedScan();
+    }
+
+    async Task LoadSavedScan()
+    {
+        SetBusy(true, canStop: false);
+        StatusText.Text = "Opening your last scan…";
+        var snap = await Task.Run(ScanCache.TryLoad);
+        SetBusy(false);
+        if (snap == null) { StatusText.Text = "Ready"; return; }
+        if (_root != null) return;   // a real scan won the race
+
+        _lastScanTime = snap.Duration;
+        _scannedAtUtc = snap.ScannedAtUtc;
+        _deniedCount = snap.DeniedCount;
+        _fromCache = true;
+        LoadRoot(snap.Root);
+
+        var driveRoot = Path.GetPathRoot(snap.Root.FullPath);
+        if (DriveBox.ItemsSource is IEnumerable<DriveItem> drives &&
+            drives.FirstOrDefault(d => string.Equals(d.Path, driveRoot, StringComparison.OrdinalIgnoreCase)) is { } match)
+            DriveBox.SelectedItem = match;
+
+        StatusText.Text = $"Showing your saved scan from {snap.ScannedAtUtc.ToLocalTime():d MMM yyyy, HH:mm} ({Age(snap.ScannedAtUtc)}). " +
+                          "Press Scan to refresh it.";
+    }
+
+    static string Age(DateTime utc)
+    {
+        var d = DateTime.UtcNow - utc;
+        if (d.TotalMinutes < 1) return "just now";
+        if (d.TotalMinutes < 60) return $"{(int)d.TotalMinutes} min ago";
+        if (d.TotalHours < 24) return $"{(int)d.TotalHours} h ago";
+        int days = (int)d.TotalDays;
+        return days == 1 ? "yesterday" : $"{days} days ago";
+    }
+
+    // Tint the Windows 11 title bar to match the gradient header (ignored on Windows 10).
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll")]
+    static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
+
+    protected override void OnSourceInitialized(EventArgs e)
+    {
+        base.OnSourceInitialized(e);
+        ApplyCaptionColor();
+    }
+
+    void ApplyCaptionColor()
+    {
+        var hwnd = new System.Windows.Interop.WindowInteropHelper(this).Handle;
+        if (hwnd == IntPtr.Zero) return;
+        var c = Themes.ToColor(Themes.Current.Caption);
+        int caption = c.R | c.G << 8 | c.B << 16;   // COLORREF is 0x00BBGGRR
+        int text = 0x00FFFFFF;
+        DwmSetWindowAttribute(hwnd, 35 /* DWMWA_CAPTION_COLOR */, ref caption, sizeof(int));
+        DwmSetWindowAttribute(hwnd, 36 /* DWMWA_TEXT_COLOR */, ref text, sizeof(int));
     }
 
     /// <summary>Delete key works wherever focus is (tree or treemap): acts on the current selection.</summary>
@@ -76,6 +146,9 @@ public partial class MainWindow : Window
     protected override void OnClosing(CancelEventArgs e)
     {
         _cts?.Cancel();
+        // deletes changed the tree: persist it so deleted items don't reappear next launch
+        if (_cacheDirty && _root != null && _cts == null)
+            ScanCache.TrySave(new ScanSnapshot(_root, _scannedAtUtc, _lastScanTime, _deniedCount));
         base.OnClosing(e);
     }
 
@@ -94,7 +167,7 @@ public partial class MainWindow : Window
                 double pct = d.TotalSize == 0 ? 0 : 100.0 * (d.TotalSize - d.TotalFreeSpace) / d.TotalSize;
                 items.Add(new DriveItem(d.Name, d.Name.TrimEnd('\\'), label,
                     $"{Format.Bytes(d.TotalFreeSpace)} free of {Format.Bytes(d.TotalSize)}", pct,
-                    pct >= 90 ? UsageFull : pct >= 75 ? UsageWarn : UsageOk));
+                    pct >= 90 ? UsageFull : pct >= 75 ? UsageWarn : (Brush)FindResource("Accent")));
             }
             catch { /* drive vanished or not readable */ }
         }
@@ -129,15 +202,30 @@ public partial class MainWindow : Window
         if (_cts != null) return;
         _cts = new CancellationTokenSource();
         var scanner = _scanner = new Scanner(_cts.Token);
-        SetScanning(true);
+        SetBusy(true);
         _scanClock.Restart();
         _progressTimer.Start();
         ShowProgress();
         try
         {
-            var root = await Task.Run(() => scanner.Scan(path));
+            var token = _cts.Token;
+            var (root, elapsed, scannedAt) = await Task.Run(() =>
+            {
+                var r = scanner.Scan(path);
+                var el = _scanClock.Elapsed;
+                var at = DateTime.UtcNow;
+                // Save here, before the UI sees the tree: nothing can sort or delete while we write it.
+                scanner.CurrentPath = "saving results for next time…";
+                if (!token.IsCancellationRequested)
+                    ScanCache.TrySave(new ScanSnapshot(r, at, el, scanner.DeniedCount));
+                return (r, el, at);
+            });
             _scanClock.Stop();
-            _lastScanTime = _scanClock.Elapsed;
+            _lastScanTime = elapsed;
+            _scannedAtUtc = scannedAt;
+            _deniedCount = scanner.DeniedCount;
+            _fromCache = false;
+            _cacheDirty = false;
             LoadRoot(root);
             var msg = $"Scanned {scanner.FilesScanned:N0} files ({Format.Bytes(scanner.BytesScanned)}) in {_lastScanTime.TotalSeconds:0.0}s";
             if (scanner.DeniedCount > 0)
@@ -153,7 +241,7 @@ public partial class MainWindow : Window
             _cts.Dispose();
             _cts = null;
             _scanner = null;
-            SetScanning(false);
+            SetBusy(false);
             LoadDrives();
         }
     }
@@ -162,10 +250,10 @@ public partial class MainWindow : Window
         ex is OperationCanceledException ||
         (ex is AggregateException ae && ae.Flatten().InnerExceptions.All(i => i is OperationCanceledException));
 
-    void SetScanning(bool on)
+    void SetBusy(bool on, bool canStop = true)
     {
         ScanButton.IsEnabled = BrowseButton.IsEnabled = DriveBox.IsEnabled = !on;
-        CancelButton.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
+        CancelButton.Visibility = on && canStop ? Visibility.Visible : Visibility.Collapsed;
         Spinner.Visibility = on ? Visibility.Visible : Visibility.Collapsed;
         if (on) _spin.Begin(this, true); else _spin.Stop(this);
     }
@@ -196,7 +284,16 @@ public partial class MainWindow : Window
         SumPath.Text = _root.FullPath;
         StatSize.Text = _root.SizeText;
         StatFiles.Text = _root.FileCount.ToString("N0");
-        StatTime.Text = _lastScanTime.TotalSeconds < 60 ? $"{_lastScanTime.TotalSeconds:0.0}s" : _lastScanTime.ToString(@"m\:ss");
+        AgeText.Text = _fromCache ? $"Saved scan · {Age(_scannedAtUtc)}" : "Just scanned";
+        AgeGlyph.Text = _fromCache ? "" : "";   // History / CheckMark
+        AgePill.Background = _fromCache ? PillAmberBg : PillGreenBg;
+        AgeText.Foreground = AgeGlyph.Foreground = _fromCache ? PillAmberFg : PillGreenFg;
+        AgePill.ToolTip = $"Scanned {_scannedAtUtc.ToLocalTime():dddd d MMM yyyy, HH:mm}" +
+                          (_fromCache ? "\nPress Scan to get up-to-date results" : "");
+
+        StatTime.Text = _lastScanTime.TotalSeconds < 1 ? $"{_lastScanTime.TotalMilliseconds:0} ms"
+                      : _lastScanTime.TotalSeconds < 60 ? $"{_lastScanTime.TotalSeconds:0.0}s"
+                      : _lastScanTime.ToString(@"m\:ss");
 
         try
         {
@@ -485,6 +582,7 @@ public partial class MainWindow : Window
         }
 
         RemoveNode(n);
+        _cacheDirty = true;
         StatusText.Text = $"Moved to Recycle Bin: {path} ({n.SizeText})";
     }
 

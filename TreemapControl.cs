@@ -18,10 +18,11 @@ public sealed class TreemapControl : FrameworkElement
     const int MinSplitPx = 4;                         // don't subdivide folders smaller than this
     static readonly double Lx, Ly, Lz;                 // light direction (top-left)
 
-    static readonly uint[] Palette =
+    /// <summary>File-type colours, biggest type first. Set by <see cref="Themes.Apply"/>.</summary>
+    public static uint[] Palette { get; set; } =
     [
-        0x6366F1, 0xF59E0B, 0x10B981, 0xEF4444, 0x06B6D4,
-        0xEC4899, 0x8B5CF6, 0x84CC16, 0xF97316,
+        0x3B82F6, 0xF59E0B, 0x10B981, 0xEF4444, 0x06B6D4,
+        0xEC4899, 0x84CC16, 0xF97316, 0x14B8A6,
     ];
     const uint OtherColor = 0xA8B1C2, DirColor = 0x8B95A7, BackColor = 0xF1F5F9;
 
@@ -244,9 +245,10 @@ public sealed class TreemapControl : FrameworkElement
                 }
             }
             long shown = 0;
-            foreach (var (ext, size) in totals.OrderByDescending(kv => kv.Value).Take(Palette.Length))
+            var palette = Palette;
+            foreach (var (ext, size) in totals.OrderByDescending(kv => kv.Value).Take(palette.Length))
             {
-                var color = Palette[_extColors.Count];
+                var color = palette[_extColors.Count];
                 _extColors[ext] = color;
                 legend.Add(new LegendItem(ext == "" ? "(no ext)" : ext, MakeBrush(color), Format.Bytes(size)));
                 shown += size;
