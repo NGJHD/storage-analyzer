@@ -38,4 +38,6 @@
 - README screenshots: scan a demo folder of **sparse** files (`fsutil sparse setflag` + `SetLength`), never real user folders, which would leak installed software and paths.
 - If the user has the app open, `bin\` is locked: build with `-o <other dir>`; don't kill their process.
 - Icon: edit `tools/make-icon.ps1` (vector WPF drawing) and rerun it; it writes `Assets/app.ico` and `Assets/logo.png`.
+- Folder grid uses `SelectionMode="Extended"`. Delete and the context menu act on `SelectedNodes()` (root and items whose ancestor is also selected are dropped). Use `RemoveNode(n, finish: false)` + one `FinishRemove` for batches.
+- Releases: see `RELEASE_GUIDE.md`. `publish/` and release zips are not committed.
 - `STANDARD.MD` is local-only (gitignored): never commit it.

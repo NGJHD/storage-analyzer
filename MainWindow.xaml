@@ -315,12 +315,12 @@
             </Border>
             <StackPanel VerticalAlignment="Center">
               <TextBlock Text="Folders" FontSize="14" FontWeight="SemiBold"/>
-              <TextBlock Text="Click a header to sort · double-click to expand · Delete to recycle" FontSize="11.5"
+              <TextBlock Text="Click a header to sort · double-click to expand · Ctrl/Shift to multi-select · Delete to recycle" FontSize="11.5"
                          Foreground="{StaticResource InkFaint}"/>
             </StackPanel>
           </StackPanel>
           <DataGrid x:Name="Tree" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
-                    SelectionMode="Single" SelectionUnit="FullRow" GridLinesVisibility="None"
+                    SelectionMode="Extended" SelectionUnit="FullRow" GridLinesVisibility="None"
                     CanUserResizeRows="False" CanUserAddRows="False" CanUserDeleteRows="False"
                     RowHeight="32" Background="Transparent" BorderThickness="0"
                     RowBackground="Transparent" AlternatingRowBackground="{DynamicResource RowAlt}"

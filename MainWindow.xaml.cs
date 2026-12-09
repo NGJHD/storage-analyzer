@@ -136,9 +136,9 @@ public partial class MainWindow : Window
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
-        if (e.Key == Key.Delete && Tree.SelectedItem is FsNode n)
+        if (e.Key == Key.Delete && Tree.SelectedItem is FsNode)
         {
-            DeleteNode(n);
+            DeleteNodes(SelectedNodes());
             e.Handled = true;
         }
     }
@@ -328,10 +328,13 @@ public partial class MainWindow : Window
     void RebuildRows()
     {
         var sel = Tree.SelectedItem;
+        var others = Tree.SelectedItems.OfType<FsNode>().Where(x => x != sel).ToList();
         var list = new List<FsNode>();
         if (_root != null) AddVisible(_root, list);
         _rows.ReplaceAll(list);
         if (sel != null && _rows.Contains((FsNode)sel)) SelectRow((FsNode)sel);
+        foreach (var o in others)
+            if (_rows.Contains(o) && !Tree.SelectedItems.Contains(o)) Tree.SelectedItems.Add(o);
     }
 
     void AddVisible(FsNode n, List<FsNode> list)
@@ -433,7 +436,8 @@ public partial class MainWindow : Window
     void Row_RightDown(object sender, MouseButtonEventArgs e)
     {
         if ((sender as DataGridRow)?.Item is not FsNode n) return;
-        SelectRow(n);
+        // right-clicking inside a multi-selection keeps it; elsewhere it selects just that row
+        if (!Tree.SelectedItems.Contains(n)) SelectRow(n);
         OpenMenu(BuildMenu(n), Tree);
         e.Handled = true;
     }
@@ -528,12 +532,15 @@ public partial class MainWindow : Window
             Add("", "Zoom treemap here", () => Treemap.Root = n);
         }
         m.Items.Add(new Separator());
+        var targets = Tree.SelectedItems.Contains(n) ? SelectedNodes() : new List<FsNode> { n };
+        if (targets.Count == 0) targets.Add(n);
         var del = new MenuItem
         {
-            Header = "Move to Recycle Bin…", Tag = "",
-            Foreground = UsageFull, IsEnabled = n.Parent != null && _cts == null,
+            Header = targets.Count > 1 ? $"Move {targets.Count:N0} items to Recycle Bin…" : "Move to Recycle Bin…",
+            Tag ="",
+            Foreground = UsageFull, IsEnabled = targets.All(t => t.Parent != null) && _cts == null,
         };
-        del.Click += (_, _) => DeleteNode(n);
+        del.Click += (_, _) => DeleteNodes(targets);
         m.Items.Add(del);
         return m;
     }
@@ -558,35 +565,68 @@ public partial class MainWindow : Window
         catch (Exception ex) { StatusText.Text = "Couldn't open Explorer: " + ex.Message; }
     }
 
-    void DeleteNode(FsNode n)
+    /// <summary>Selected rows that can be deleted: no root, and nothing whose ancestor is also selected.</summary>
+    List<FsNode> SelectedNodes()
     {
-        if (n.Parent == null || _cts != null) return;
-        var path = n.FullPath;
-        var kind = n.IsDir ? $"folder ({n.FileCount:N0} files)" : "file";
-        if (MessageBox.Show(this, $"Move this {kind} to the Recycle Bin?\n\n{path}\n{n.SizeText}",
-                "Move to Recycle Bin", MessageBoxButton.YesNo, MessageBoxImage.Warning, MessageBoxResult.No)
-            != MessageBoxResult.Yes) return;
-
-        try
-        {
-            var vbUi = Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs;
-            var bin = Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin;
-            if (n.IsDir) Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(path, vbUi, bin);
-            else Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(path, vbUi, bin);
-        }
-        catch (OperationCanceledException) { return; }
-        catch (Exception ex)
-        {
-            MessageBox.Show(this, ex.Message, "Couldn't delete", MessageBoxButton.OK, MessageBoxImage.Error);
-            return;
-        }
-
-        RemoveNode(n);
-        _cacheDirty = true;
-        StatusText.Text = $"Moved to Recycle Bin: {path} ({n.SizeText})";
+        var sel = Tree.SelectedItems.OfType<FsNode>().Where(x => x.Parent != null).ToHashSet();
+        return sel.Where(x => { for (var a = x.Parent; a != null; a = a.Parent) if (sel.Contains(a)) return false; return true; })
+                  .OrderBy(x => _rows.IndexOf(x)).ToList();
     }
 
-    void RemoveNode(FsNode n)
+    void DeleteNodes(List<FsNode> nodes)
+    {
+        nodes = nodes.Where(x => x.Parent != null).ToList();
+        if (nodes.Count == 0 || _cts != null) return;
+
+        string prompt;
+        if (nodes.Count == 1)
+        {
+            var n = nodes[0];
+            var kind = n.IsDir ? $"folder ({n.FileCount:N0} files)" : "file";
+            prompt = $"Move this {kind} to the Recycle Bin?\n\n{n.FullPath}\n{n.SizeText}";
+        }
+        else
+        {
+            long total = nodes.Sum(x => x.Size);
+            const int shown = 8;
+            var lines = string.Join("\n", nodes.Take(shown).Select(x => $"{x.FullPath}  ({x.SizeText})"));
+            if (nodes.Count > shown) lines += $"\n…and {nodes.Count - shown:N0} more";
+            prompt = $"Move these {nodes.Count:N0} items ({Format.Bytes(total)}) to the Recycle Bin?\n\n{lines}";
+        }
+        if (MessageBox.Show(this, prompt, "Move to Recycle Bin", MessageBoxButton.YesNo,
+                MessageBoxImage.Warning, MessageBoxResult.Yes) != MessageBoxResult.Yes) return;
+
+        var vbUi = Microsoft.VisualBasic.FileIO.UIOption.OnlyErrorDialogs;
+        var bin = Microsoft.VisualBasic.FileIO.RecycleOption.SendToRecycleBin;
+        var done = new List<FsNode>();
+        var failed = new List<string>();
+        foreach (var n in nodes)
+        {
+            try
+            {
+                if (n.IsDir) Microsoft.VisualBasic.FileIO.FileSystem.DeleteDirectory(n.FullPath, vbUi, bin);
+                else Microsoft.VisualBasic.FileIO.FileSystem.DeleteFile(n.FullPath, vbUi, bin);
+                done.Add(n);
+            }
+            catch (OperationCanceledException) { break; }
+            catch (Exception ex) { failed.Add($"{n.FullPath}\n   {ex.Message}"); }
+        }
+
+        if (done.Count > 0)
+        {
+            foreach (var n in done) RemoveNode(n, finish: false);
+            FinishRemove(done[^1].Parent!);
+            _cacheDirty = true;
+            StatusText.Text = done.Count == 1
+                ? $"Moved to Recycle Bin: {done[0].FullPath} ({done[0].SizeText})"
+                : $"Moved {done.Count:N0} items to Recycle Bin ({Format.Bytes(done.Sum(x => x.Size))})";
+        }
+        if (failed.Count > 0)
+            MessageBox.Show(this, string.Join("\n\n", failed.Take(10)) + (failed.Count > 10 ? $"\n\n…and {failed.Count - 10} more" : ""),
+                "Couldn't delete", MessageBoxButton.OK, MessageBoxImage.Error);
+    }
+
+    void RemoveNode(FsNode n, bool finish = true)
     {
         var parent = n.Parent!;
         int idx = _rows.IndexOf(n);
@@ -602,11 +642,17 @@ public partial class MainWindow : Window
             a.Size -= n.Size;
             a.FileCount -= n.FileCount;
         }
-        foreach (var r in _rows) r.Refresh();
-
         if (Treemap.Root != null && IsUnder(Treemap.Root, n)) Treemap.Root = parent;
-        else { Treemap.Refresh(); UpdateTreemapHeader(); }
-        SelectRow(parent);
+        if (finish) FinishRemove(parent);
+    }
+
+    /// <summary>Refresh everything that shows sizes once one or more nodes have been removed.</summary>
+    void FinishRemove(FsNode selectAfter)
+    {
+        foreach (var r in _rows) r.Refresh();
+        Treemap.Refresh();
+        UpdateTreemapHeader();
+        SelectRow(selectAfter);
         LoadDrives();
         UpdateSummary();
     }
