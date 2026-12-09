@@ -2,7 +2,7 @@
 
 ## Stack
 - C# WPF, **.NET 10** (`net10.0-windows`), no NuGet packages.
-- Build: `dotnet build` · Run: `dotnet run` · Release exe: `dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true`
+- Build: `dotnet build` · Run: `dotnet run` · Release exe: `dotnet publish -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true`
 - `StorageAnalyzer.exe <folder>` scans that folder on launch (used for screenshot testing). That scan also overwrites the user's saved scan, so delete `last-scan.bin` after testing.
 
 ## Files

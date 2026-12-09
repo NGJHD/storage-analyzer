@@ -34,7 +34,7 @@ Requires Windows 10/11 and the [.NET 10 Desktop Runtime](https://dotnet.microsof
 
 - C# / WPF on .NET 10, no NuGet dependencies.
 - Build: `dotnet build` · Run: `dotnet run`
-- Single-file exe: `dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true`
+- Single-file exe: `dotnet publish -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true`
 - The app icon is generated from vector code: `powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1`
 
 | File | Purpose |

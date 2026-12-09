@@ -15,7 +15,7 @@ How to publish a new version to GitHub Releases. Run everything in PowerShell fr
 3. **Build the exe** (close the app first if it's running):
    ```powershell
    $v = "1.1.0"   # same as in the csproj
-   dotnet publish -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+   dotnet publish -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
    Compress-Archive publish\StorageAnalyzer.exe "StorageAnalyzer-v$v-win-x64.zip" -Force
    ```
 
