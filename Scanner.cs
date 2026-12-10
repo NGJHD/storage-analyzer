@@ -36,13 +36,14 @@ public sealed class Scanner(CancellationToken ct)
         ReturnSpecialDirectories = false,
     };
 
-    readonly record struct Entry(string Name, bool IsDir, long Length, DateTime Modified, FileAttributes Attr);
+    readonly record struct Entry(string Name, bool IsDir, long Length, DateTime Modified, DateTime Created, FileAttributes Attr);
 
     public FsNode Scan(string rootPath)
     {
         var full = Path.GetFullPath(rootPath);
         var root = new FsNode(full, null, true);
         try { root.LastModified = Directory.GetLastWriteTimeUtc(full); } catch { }
+        try { root.Created = Directory.GetCreationTimeUtc(full); } catch { }
         ScanDir(root, full, 0);
         return root;
     }
@@ -57,7 +58,8 @@ public sealed class Scanner(CancellationToken ct)
         {
             entries = new FileSystemEnumerable<Entry>(path,
                 (ref FileSystemEntry e) => new Entry(e.FileName.ToString(), e.IsDirectory, e.Length,
-                                                     e.LastWriteTimeUtc.UtcDateTime, e.Attributes),
+                                                     e.LastWriteTimeUtc.UtcDateTime, e.CreationTimeUtc.UtcDateTime,
+                                                     e.Attributes),
                 Options).ToList();
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
@@ -73,7 +75,7 @@ public sealed class Scanner(CancellationToken ct)
 
         foreach (var e in entries)
         {
-            var child = new FsNode(e.Name, node, e.IsDir) { LastModified = e.Modified };
+            var child = new FsNode(e.Name, node, e.IsDir) { LastModified = e.Modified, Created = e.Created };
             node.Children!.Add(child);
             if (e.IsDir)
             {

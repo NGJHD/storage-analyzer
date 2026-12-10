@@ -19,6 +19,40 @@
       <Setter Property="BorderBrush" Value="{DynamicResource Line}"/>
       <Setter Property="BorderThickness" Value="0,1,0,1"/>
       <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="DataGridColumnHeader">
+            <Grid>
+              <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <ContentPresenter VerticalAlignment="Center"/>
+                  <TextBlock x:Name="Arrow" FontFamily="{StaticResource Icons}" FontSize="9" FontWeight="Bold"
+                             Margin="6,1,0,0" VerticalAlignment="Center" Foreground="{DynamicResource Accent}"
+                             Visibility="Collapsed"/>
+                </StackPanel>
+              </Border>
+              <Thumb x:Name="PART_LeftHeaderGripper" HorizontalAlignment="Left" Width="6" Opacity="0" Cursor="SizeWE"/>
+              <Thumb x:Name="PART_RightHeaderGripper" HorizontalAlignment="Right" Width="6" Opacity="0" Cursor="SizeWE"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="SortDirection" Value="Ascending">
+                <Setter TargetName="Arrow" Property="Text" Value="&#xE70E;"/>
+                <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              </Trigger>
+              <Trigger Property="SortDirection" Value="Descending">
+                <Setter TargetName="Arrow" Property="Text" Value="&#xE70D;"/>
+                <Setter TargetName="Arrow" Property="Visibility" Value="Visible"/>
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              </Trigger>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter Property="Foreground" Value="{StaticResource Ink}"/>
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
     <Style x:Key="TreeCell" TargetType="DataGridCell">
       <Setter Property="Padding" Value="8,0"/>
@@ -38,32 +72,76 @@
         </Trigger>
       </Style.Triggers>
     </Style>
+    <ControlTemplate x:Key="RowTemplate" TargetType="DataGridRow">
+      <Grid Margin="6,1">
+        <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6"/>
+        <Border x:Name="Mark" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="0,6"
+                Background="{DynamicResource Accent}" Visibility="Hidden"/>
+        <DataGridCellsPresenter/>
+      </Grid>
+      <ControlTemplate.Triggers>
+        <Trigger Property="IsMouseOver" Value="True">
+          <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowHover}"/>
+        </Trigger>
+        <Trigger Property="IsSelected" Value="True">
+          <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowSelected}"/>
+          <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+        </Trigger>
+      </ControlTemplate.Triggers>
+    </ControlTemplate>
     <Style x:Key="TreeRow" TargetType="DataGridRow">
       <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <EventSetter Event="MouseDoubleClick" Handler="Row_DoubleClick"/>
       <EventSetter Event="PreviewMouseRightButtonDown" Handler="Row_RightDown"/>
+      <Setter Property="Template" Value="{StaticResource RowTemplate}"/>
+    </Style>
+    <Style x:Key="FileRow" TargetType="DataGridRow">
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+      <EventSetter Event="MouseDoubleClick" Handler="FileRow_DoubleClick"/>
+      <EventSetter Event="PreviewMouseRightButtonDown" Handler="FileRow_RightDown"/>
+      <Setter Property="Template" Value="{StaticResource RowTemplate}"/>
+    </Style>
+
+    <!-- segmented tabs on the right-hand card -->
+    <Style x:Key="TabBtn" TargetType="RadioButton">
+      <Setter Property="GroupName" Value="RightTabs"/>
+      <Setter Property="Foreground" Value="{StaticResource InkSoft}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="FontSize" Value="12.5"/>
+      <Setter Property="Cursor" Value="Hand"/>
+      <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
       <Setter Property="Template">
         <Setter.Value>
-          <ControlTemplate TargetType="DataGridRow">
-            <Grid Margin="6,1">
-              <Border x:Name="Bd" Background="{TemplateBinding Background}" CornerRadius="6"/>
-              <Border x:Name="Mark" Width="3" CornerRadius="2" HorizontalAlignment="Left" Margin="0,6"
-                      Background="{DynamicResource Accent}" Visibility="Hidden"/>
-              <DataGridCellsPresenter/>
+          <ControlTemplate TargetType="RadioButton">
+            <Grid>
+              <Border x:Name="Shadow" CornerRadius="7" Background="#14000000" Margin="0,1,0,-1" Visibility="Hidden"/>
+              <Border x:Name="Bd" CornerRadius="7" Background="Transparent" Padding="10,7">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowHover}"/>
               </Trigger>
-              <Trigger Property="IsSelected" Value="True">
-                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource RowSelected}"/>
-                <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+              <Trigger Property="IsChecked" Value="True">
+                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBg}"/>
+                <Setter TargetName="Shadow" Property="Visibility" Value="Visible"/>
+                <Setter Property="Foreground" Value="{DynamicResource AccentInk}"/>
               </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
       </Setter>
     </Style>
+    <Style x:Key="TabCount" TargetType="Border">
+      <Setter Property="CornerRadius" Value="8"/>
+      <Setter Property="Padding" Value="6,0"/>
+      <Setter Property="Margin" Value="7,0,0,0"/>
+      <Setter Property="MinWidth" Value="20"/>
+      <Setter Property="VerticalAlignment" Value="Center"/>
+      <Setter Property="Background" Value="{DynamicResource AccentSoft}"/>
+    </Style>
+
     <Style x:Key="RightText" TargetType="TextBlock">
       <Setter Property="HorizontalAlignment" Value="Right"/>
       <Setter Property="Foreground" Value="{StaticResource InkSoft}"/>
@@ -374,11 +452,41 @@
       <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" Cursor="SizeWE"
                     ResizeBehavior="PreviousAndNext"/>
 
-      <!-- treemap card -->
+      <!-- right card: treemap / recent big files / biggest files -->
       <Border Grid.Column="2" Style="{StaticResource CardShadowLayer}"/>
       <Border Grid.Column="2" Style="{StaticResource Card}" Padding="14,12,14,12">
         <DockPanel>
-          <DockPanel DockPanel.Dock="Top" Margin="2,0,0,12">
+          <Border DockPanel.Dock="Top" Background="{DynamicResource Tint}" CornerRadius="9" Padding="3" Margin="0,0,0,12">
+            <UniformGrid Rows="1">
+              <RadioButton x:Name="TabTreemap" Style="{StaticResource TabBtn}" IsChecked="True" Checked="Tab_Checked">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE80A;" FontFamily="{StaticResource Icons}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Treemap" VerticalAlignment="Center"/>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="TabRecent" Style="{StaticResource TabBtn}" Checked="Tab_Checked"
+                           ToolTip="Files over 1 GB created in the last 30 days">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE823;" FontFamily="{StaticResource Icons}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Recent big files" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                  <Border x:Name="RecentCountPill" Style="{StaticResource TabCount}" Visibility="Collapsed">
+                    <TextBlock x:Name="RecentCountText" FontSize="11" HorizontalAlignment="Center"
+                               Foreground="{DynamicResource AccentInk}"/>
+                  </Border>
+                </StackPanel>
+              </RadioButton>
+              <RadioButton x:Name="TabBiggest" Style="{StaticResource TabBtn}" Checked="Tab_Checked">
+                <StackPanel Orientation="Horizontal">
+                  <TextBlock Text="&#xE8A5;" FontFamily="{StaticResource Icons}" Margin="0,0,7,0" VerticalAlignment="Center"/>
+                  <TextBlock Text="Biggest files" VerticalAlignment="Center"/>
+                </StackPanel>
+              </RadioButton>
+            </UniformGrid>
+          </Border>
+
+          <Grid>
+        <DockPanel x:Name="TreemapPanel">
+          <DockPanel DockPanel.Dock="Top" Margin="2,0,0,10">
             <Button x:Name="UpButton" DockPanel.Dock="Right" Style="{StaticResource GhostBtn}" Click="UpButton_Click"
                     IsEnabled="False" ToolTip="Zoom out to the parent folder" VerticalAlignment="Center">
               <StackPanel Orientation="Horizontal">
@@ -386,20 +494,8 @@
                 <TextBlock Text="Up" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
-            <Border Style="{StaticResource Badge}">
-              <Border.Background>
-                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                  <GradientStop Color="#10B981" Offset="0"/>
-                  <GradientStop Color="#06B6D4" Offset="1"/>
-                </LinearGradientBrush>
-              </Border.Background>
-              <TextBlock Text="&#xE80A;" Style="{StaticResource BadgeGlyph}"/>
-            </Border>
-            <StackPanel VerticalAlignment="Center">
-              <TextBlock Text="Treemap" FontSize="14" FontWeight="SemiBold"/>
-              <TextBlock x:Name="TreemapTitle" FontSize="11.5" Foreground="{StaticResource InkFaint}"
-                         TextTrimming="CharacterEllipsis"/>
-            </StackPanel>
+            <TextBlock x:Name="TreemapTitle" FontSize="11.5" Foreground="{StaticResource InkFaint}"
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
           </DockPanel>
 
           <ItemsControl x:Name="LegendList" DockPanel.Dock="Bottom" Margin="0,8,0,0">
@@ -428,6 +524,144 @@
             <local:TreemapControl x:Name="Treemap"/>
           </Border>
         </DockPanel>
+
+        <DockPanel x:Name="RecentPanel" Visibility="Collapsed">
+          <TextBlock x:Name="RecentSub" DockPanel.Dock="Top" FontSize="11.5" Foreground="{StaticResource InkFaint}"
+                     Margin="2,0,0,10" TextTrimming="CharacterEllipsis"/>
+          <Border DockPanel.Dock="Bottom" Background="{DynamicResource Tint}" CornerRadius="6" Padding="10,6" Margin="0,10,0,0">
+            <TextBlock Text="Click to find it in the tree  ·  double-click to open  ·  right-click for actions  ·  Delete to recycle"
+                       FontSize="12" Foreground="{StaticResource InkSoft}" TextTrimming="CharacterEllipsis"/>
+          </Border>
+          <Grid>
+          <DataGrid x:Name="RecentList" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                    SelectionMode="Single" SelectionUnit="FullRow" GridLinesVisibility="None"
+                    CanUserResizeRows="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="True"
+                    RowHeight="46" Background="Transparent" BorderThickness="0"
+                    RowBackground="Transparent" AlternatingRowBackground="{DynamicResource RowAlt}"
+                    RowStyle="{StaticResource FileRow}" CellStyle="{StaticResource TreeCell}"
+                    ColumnHeaderStyle="{StaticResource TreeHeader}"
+                    VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                    HorizontalScrollBarVisibility="Disabled" SelectionChanged="FileList_SelectionChanged" Sorting="FileList_Sorting">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="#" Width="40" Binding="{Binding Rank}" SortMemberPath="Rank" ElementStyle="{StaticResource RightText}"/>
+              <DataGridTemplateColumn Header="FILE" Width="*" MinWidth="160" SortMemberPath="Name">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15"
+                                 Foreground="{Binding IconBrush}" Margin="2,0,10,0" VerticalAlignment="Center"/>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Folder}" FontSize="11" Foreground="{StaticResource InkFaint}"
+                                   TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" ToolTip="{Binding Tip}"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="SIZE" Width="112" SortMemberPath="Node.Size" SortDirection="Descending">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                      <ProgressBar Style="{StaticResource UsageBar}" Height="4" Margin="0,4,0,0"
+                                   Value="{Binding BarPercent, Mode=OneWay}" Foreground="{DynamicResource Accent}"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="CREATED" Width="104" SortMemberPath="When">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding DateText}" HorizontalAlignment="Right" Foreground="{StaticResource InkSoft}"/>
+                      <TextBlock Text="{Binding AgeText}" HorizontalAlignment="Right" FontSize="11" Foreground="{StaticResource InkFaint}"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+            <StackPanel x:Name="RecentEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="300"
+                        Visibility="Collapsed">
+              <TextBlock Text="&#xE73E;" FontFamily="{StaticResource Icons}" FontSize="28" HorizontalAlignment="Center"
+                         Foreground="#059669"/>
+              <TextBlock Text="No recent big files" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4"/>
+              <TextBlock Text="No file over 1 GB was created in the last 30 days." TextWrapping="Wrap" TextAlignment="Center" FontSize="12"
+                         Foreground="{StaticResource InkSoft}"/>
+            </StackPanel>
+          </Grid>
+        </DockPanel>
+
+        <DockPanel x:Name="BiggestPanel" Visibility="Collapsed">
+          <TextBlock x:Name="BiggestSub" DockPanel.Dock="Top" FontSize="11.5" Foreground="{StaticResource InkFaint}"
+                     Margin="2,0,0,10" TextTrimming="CharacterEllipsis"/>
+          <Border DockPanel.Dock="Bottom" Background="{DynamicResource Tint}" CornerRadius="6" Padding="10,6" Margin="0,10,0,0">
+            <TextBlock Text="Click to find it in the tree  ·  double-click to open  ·  right-click for actions  ·  Delete to recycle"
+                       FontSize="12" Foreground="{StaticResource InkSoft}" TextTrimming="CharacterEllipsis"/>
+          </Border>
+          <Grid>
+          <DataGrid x:Name="BiggestList" AutoGenerateColumns="False" IsReadOnly="True" HeadersVisibility="Column"
+                    SelectionMode="Single" SelectionUnit="FullRow" GridLinesVisibility="None"
+                    CanUserResizeRows="False" CanUserAddRows="False" CanUserDeleteRows="False" CanUserSortColumns="True"
+                    RowHeight="46" Background="Transparent" BorderThickness="0"
+                    RowBackground="Transparent" AlternatingRowBackground="{DynamicResource RowAlt}"
+                    RowStyle="{StaticResource FileRow}" CellStyle="{StaticResource TreeCell}"
+                    ColumnHeaderStyle="{StaticResource TreeHeader}"
+                    VirtualizingPanel.VirtualizationMode="Recycling" VirtualizingPanel.ScrollUnit="Pixel"
+                    HorizontalScrollBarVisibility="Disabled" SelectionChanged="FileList_SelectionChanged" Sorting="FileList_Sorting">
+            <DataGrid.Columns>
+              <DataGridTextColumn Header="#" Width="40" Binding="{Binding Rank}" SortMemberPath="Rank" ElementStyle="{StaticResource RightText}"/>
+              <DataGridTemplateColumn Header="FILE" Width="*" MinWidth="160" SortMemberPath="Name">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <DockPanel>
+                      <TextBlock DockPanel.Dock="Left" Text="{Binding Glyph}" FontFamily="{StaticResource Icons}" FontSize="15"
+                                 Foreground="{Binding IconBrush}" Margin="2,0,10,0" VerticalAlignment="Center"/>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock Text="{Binding Folder}" FontSize="11" Foreground="{StaticResource InkFaint}"
+                                   TextTrimming="CharacterEllipsis" HorizontalAlignment="Left" ToolTip="{Binding Tip}"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="SIZE" Width="112" SortMemberPath="Node.Size" SortDirection="Descending">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding SizeText}" HorizontalAlignment="Right" FontWeight="SemiBold"/>
+                      <ProgressBar Style="{StaticResource UsageBar}" Height="4" Margin="0,4,0,0"
+                                   Value="{Binding BarPercent, Mode=OneWay}" Foreground="{DynamicResource Accent}"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+              <DataGridTemplateColumn Header="MODIFIED" Width="104" SortMemberPath="When">
+                <DataGridTemplateColumn.CellTemplate>
+                  <DataTemplate>
+                    <StackPanel VerticalAlignment="Center">
+                      <TextBlock Text="{Binding DateText}" HorizontalAlignment="Right" Foreground="{StaticResource InkSoft}"/>
+                      <TextBlock Text="{Binding AgeText}" HorizontalAlignment="Right" FontSize="11" Foreground="{StaticResource InkFaint}"/>
+                    </StackPanel>
+                  </DataTemplate>
+                </DataGridTemplateColumn.CellTemplate>
+              </DataGridTemplateColumn>
+            </DataGrid.Columns>
+          </DataGrid>
+            <StackPanel x:Name="BiggestEmpty" HorizontalAlignment="Center" VerticalAlignment="Center" MaxWidth="300"
+                        Visibility="Collapsed">
+              <TextBlock Text="&#xE73E;" FontFamily="{StaticResource Icons}" FontSize="28" HorizontalAlignment="Center"
+                         Foreground="#059669"/>
+              <TextBlock Text="No files found" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,10,0,4"/>
+              <TextBlock Text="This location has no files that use space on disk." TextWrapping="Wrap" TextAlignment="Center" FontSize="12"
+                         Foreground="{StaticResource InkSoft}"/>
+            </StackPanel>
+          </Grid>
+        </DockPanel>
+          </Grid>
+        </DockPanel>
       </Border>
 
       <!-- empty state -->
@@ -440,7 +674,7 @@
             <TextBlock Text="Find out where your space went" FontSize="21" FontWeight="SemiBold"
                        HorizontalAlignment="Center" Margin="0,20,0,6"/>
             <TextBlock TextWrapping="Wrap" TextAlignment="Center" Foreground="{StaticResource InkSoft}" LineHeight="20"
-                       Text="Pick a drive above and press Scan drive, or choose any folder with Scan folder. You'll get a sortable folder tree with each item's share of its parent, plus a treemap."/>
+                       Text="Pick a drive above and press Scan drive, or choose any folder with Scan folder. You'll get a sortable folder tree with each item's share of its parent, plus a treemap and lists of your biggest and most recently changed large files."/>
           </StackPanel>
         </Border>
       </Grid>

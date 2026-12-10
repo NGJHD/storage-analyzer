@@ -35,6 +35,8 @@ public sealed class FsNode : INotifyPropertyChanged
     public long FileCount { get; internal set; }
     /// <summary>Latest write time in the subtree (UTC).</summary>
     public DateTime LastModified { get; internal set; }
+    /// <summary>When this file / folder itself was created (UTC). Default if unknown (scans saved before v3).</summary>
+    public DateTime Created { get; internal set; }
     public bool AccessDenied { get; internal set; }
     /// <summary>Symlink / junction / mount point: listed but not followed.</summary>
     public bool IsLink { get; internal set; }

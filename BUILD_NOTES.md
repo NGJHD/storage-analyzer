@@ -32,6 +32,8 @@
   The scanner now:
   - uses `GetCompressedFileSizeW` for files marked sparse, compressed or online-only. Those attributes come free with the folder listing, so normal files cost nothing extra;
   - opens files of **1 MB or more** to read their link count, so each hard-linked file is counted once. Later paths get `IsHardLink` and size 0. This adds about 20% to scan time; checking every file would be much slower.
+- Created time comes free with the folder listing (`FileSystemEntry.CreationTimeUtc`), so it costs no extra I/O, only 8 bytes per node. It is stored as `FsNode.Created` (cache v3). v2 caches still load without it, and `FileRanker.CreatedOrModified` then falls back to the modified time. "Recent big files" ranks by created time: copying a file gives it a new created time, while a move within the same drive keeps the old one.
+- `TreeHeader` has its own template with a sort arrow (Segoe Fluent E70E/E70D), shared by the folder tree and both file lists.
 - Folder "Modified" ignores timestamps more than a day in the future. A single file dated 2107 was making every parent folder show 2107.
 - Passing a drive root on the command line: `"C:\"` is parsed by Windows as `C:"` (the backslash escapes the quote). Use `C:\.` instead.
 - Screenshots of the running app: use `PrintWindow` (flag 2). `SetForegroundWindow` + CopyFromScreen gets blocked.

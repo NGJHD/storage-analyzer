@@ -275,6 +275,7 @@ public partial class MainWindow : Window
         Treemap.Root = root;
         SelectRow(root);
         UpdateSummary();
+        UpdateFileLists();
     }
 
     void UpdateSummary()
@@ -509,6 +510,78 @@ public partial class MainWindow : Window
         if (Treemap.Root?.Parent is { } p) Treemap.Root = p;
     }
 
+    // ===================== file lists (recent big / biggest) =====================
+
+    void Tab_Checked(object sender, RoutedEventArgs e)
+    {
+        if (TreemapPanel == null) return;   // fires during InitializeComponent
+        TreemapPanel.Visibility = TabTreemap.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        RecentPanel.Visibility = TabRecent.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        BiggestPanel.Visibility = TabBiggest.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    void UpdateFileLists()
+    {
+        if (_root == null) return;
+        var (recent, biggest) = FileRanker.Compute(_root);
+
+        SetFileItems(RecentList, recent);
+        RecentEmpty.Visibility = recent.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RecentList.Visibility = recent.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        RecentSub.Text = recent.Count == 0 ? "" :
+            $"{recent.Count} file{(recent.Count == 1 ? "" : "s")} over 1 GB created since " +
+            $"{DateTime.Now.AddDays(-FileRanker.RecentDays):d MMM}  ·  {Format.Bytes(recent.Sum(f => f.Node.Size))} in total" +
+            (recent.Count == FileRanker.RecentCount ? $"  ·  showing the largest {FileRanker.RecentCount}" : "");
+        RecentCountText.Text = recent.Count.ToString();
+        RecentCountPill.Visibility = recent.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
+
+        SetFileItems(BiggestList, biggest);
+        BiggestEmpty.Visibility = biggest.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        BiggestList.Visibility = biggest.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+        BiggestSub.Text = biggest.Count == 0 ? "" :
+            $"The {biggest.Count} largest files in {_root.FullPath}  ·  {Format.Bytes(biggest.Sum(f => f.Node.Size))} together" +
+            (_root.Size > 0 ? $" ({Pct(biggest.Sum(f => f.Node.Size), _root.Size)} of the scan)" : "");
+    }
+
+    /// <summary>Replace a list's rows, keeping the column the user sorted by.</summary>
+    static void SetFileItems(DataGrid grid, List<FileEntry> items)
+    {
+        grid.ItemsSource = items;
+        var col = grid.Columns.FirstOrDefault(c => c.SortDirection != null);
+        if (col == null) return;
+        grid.Items.SortDescriptions.Clear();
+        grid.Items.SortDescriptions.Add(new SortDescription(col.SortMemberPath, col.SortDirection!.Value));
+    }
+
+    /// <summary>Size and date sort largest/newest first on the first click; name and rank A→Z / 1→N.</summary>
+    void FileList_Sorting(object sender, DataGridSortingEventArgs e)
+    {
+        var key = e.Column.SortMemberPath;
+        bool descFirst = key is "Node.Size" or "When";
+        // DataGrid flips Ascending → Descending and anything else → Ascending
+        if (e.Column.SortDirection == null && descFirst) e.Column.SortDirection = ListSortDirection.Ascending;
+    }
+
+    /// <summary>Selecting a file in a list selects it in the tree too, so Delete and the menu act on it.</summary>
+    void FileList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if ((sender as DataGrid)?.SelectedItem is FileEntry f && f.Node.Parent != null) SelectInTree(f.Node);
+    }
+
+    void FileRow_DoubleClick(object sender, MouseButtonEventArgs e)
+    {
+        if ((sender as DataGridRow)?.Item is FileEntry f) { ShellOpen(f.Node.FullPath); e.Handled = true; }
+    }
+
+    void FileRow_RightDown(object sender, MouseButtonEventArgs e)
+    {
+        if (sender is not DataGridRow { Item: FileEntry f } row) return;
+        row.IsSelected = true;
+        SelectInTree(f.Node);
+        OpenMenu(BuildMenu(f.Node), row);
+        e.Handled = true;
+    }
+
     // ===================== actions =====================
 
     ContextMenu BuildMenu(FsNode n)
@@ -655,6 +728,7 @@ public partial class MainWindow : Window
         SelectRow(selectAfter);
         LoadDrives();
         UpdateSummary();
+        UpdateFileLists();
     }
 
     void AdminButton_Click(object sender, RoutedEventArgs e)
