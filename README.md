@@ -1,10 +1,23 @@
 # Storage Analyzer
 
-A fast, good-looking disk usage analyzer for Windows. Scan a drive or any folder to see a sortable folder tree with each item's share of its parent, plus a cushion-shaded treemap.
-
 ![Storage Analyzer](docs/screenshot.png)
 
+A fast, good-looking disk usage analyzer for Windows. Scan a drive or any folder to see what is taking up the space, then clean it up from the same window.
+
+- **Sortable folder tree.** It shows each item's size, share of its parent, file count and modified date.
+- **Treemap.** A cushion-shaded map shows every file as a block, coloured by file type. Click to find a file, double-click to zoom in.
+- **Big-file lists.** *Recent big files* lists the 30 largest over 1 GB from the last 30 days. *Biggest files* lists the 100 largest overall.
+- **Accurate sizes.** It counts the space actually used on disk: OneDrive online-only files count as 0, and hard links are counted once.
+- **Safe cleanup.** Right-click to open, reveal or copy a path, or move an item to the Recycle Bin. It always asks first.
+- **Remembers your last scan**, so reopening the app is instant.
+
 ## Usage
+
+### Install
+
+Download `StorageAnalyzer-vX.Y.Z-win-x64.zip` from the [latest release](../../releases/latest), unzip it anywhere and run **`StorageAnalyzer.exe`**. It needs Windows 10/11 and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
+
+### Using it
 
 1. Pick a drive and click **Scan drive**, or click **Scan folder…** to choose any folder.
 2. Explore the **folder tree**:
@@ -28,8 +41,6 @@ You can also start a scan from the command line: `StorageAnalyzer.exe "D:\Some F
   - Sparse and compressed files count what they really occupy.
   - Hard-linked files (the same data under several paths) are counted once; the other paths show a link icon.
 - Symlinks and junctions are listed but not followed.
-
-Requires Windows 10/11 and the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0).
 
 ## For Developers
 
