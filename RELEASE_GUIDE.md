@@ -2,7 +2,7 @@
 
 How to publish a new version to GitHub Releases. Run everything in PowerShell from the repo folder.
 
-1. **Bump the version** in `StorageAnalyzer.csproj`: `<Version>1.1.0</Version>`.
+1. **Bump the version** in `StorageAnalyzer.csproj`: `<Version>1.1.1</Version>`.
    Bigger features → middle number (1.1.0), small fixes → last number (1.0.1).
 
 2. **Commit and push** your changes:
@@ -14,7 +14,7 @@ How to publish a new version to GitHub Releases. Run everything in PowerShell fr
 
 3. **Build the exe** (close the app first if it's running):
    ```powershell
-   $v = "1.1.0"   # same as in the csproj
+   $v = "1.1.1"   # same as in the csproj
    dotnet publish -c Release -r win-x64 -p:SelfContained=false -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
    Compress-Archive publish\StorageAnalyzer.exe "StorageAnalyzer-v$v-win-x64.zip" -Force
    ```
