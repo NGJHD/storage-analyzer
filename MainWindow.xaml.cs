@@ -546,11 +546,14 @@ public partial class MainWindow : Window
     /// <summary>Replace a list's rows, keeping the column the user sorted by.</summary>
     static void SetFileItems(DataGrid grid, List<FileEntry> items)
     {
-        grid.ItemsSource = items;
+        // Read the sort first: setting ItemsSource clears both the sort and the header arrows.
         var col = grid.Columns.FirstOrDefault(c => c.SortDirection != null);
-        if (col == null) return;
+        var dir = col?.SortDirection;
+        grid.ItemsSource = items;
+        if (col == null || dir == null) return;
         grid.Items.SortDescriptions.Clear();
-        grid.Items.SortDescriptions.Add(new SortDescription(col.SortMemberPath, col.SortDirection!.Value));
+        grid.Items.SortDescriptions.Add(new SortDescription(col.SortMemberPath, dir.Value));
+        col.SortDirection = dir;
     }
 
     /// <summary>Size and date sort largest/newest first on the first click; name and rank A→Z / 1→N.</summary>
@@ -722,6 +725,12 @@ public partial class MainWindow : Window
     /// <summary>Refresh everything that shows sizes once one or more nodes have been removed.</summary>
     void FinishRemove(FsNode selectAfter)
     {
+        // Parent folders shrank, so they may no longer be in order.
+        if (_sortKey is "Size" or "FileCount")
+        {
+            _sortVersion++;
+            RebuildRows();
+        }
         foreach (var r in _rows) r.Refresh();
         Treemap.Refresh();
         UpdateTreemapHeader();
